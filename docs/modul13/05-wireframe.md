@@ -2,12 +2,6 @@
 
 **PERINGATAN:** ini adalah **rancangan tampilan**, bukan tangkapan layar aplikasi yang sudah dijalankan pada Pertemuan 13. Susunan label dan data di bawah akan menjadi acuan Blade Modul 14.
 
-Versi visual dari rancangan ini:
-
-![Wireframe rencana pembaca](gambar/wireframe-pembaca.png)
-
-![Wireframe rencana admin](gambar/wireframe-admin.png)
-
 ## Tampilan pembaca — setelah `cari=Laravel`
 
 ```
