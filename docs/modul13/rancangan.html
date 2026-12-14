@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><meta charset="utf-8"><title>Rancangan Pertemuan 13 - Katalog Buku Laboratorium</title></head>
+<body>
+<h1 id="atas">Rancangan Pertemuan 13 — Katalog Buku Laboratorium</h1>
+<p><b>Catatan:</b> dokumen ini berisi rancangan, bukan aplikasi yang sudah dijalankan pada minggu ini. Keadaan awal adalah aplikasi Modul 12 yang sudah memiliki login, dua peran, buku, dan kategori.</p>
+<p>Tanggal: 14 Desember 2026 &nbsp;|&nbsp; Salsadilla Frisca Anjani — 2401020164</p>
+<hr>
+
+<h2 id="kebutuhan">1. Lembar Kebutuhan</h2>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Pengguna</th><th>Masalah</th><th>Kebutuhan terukur</th></tr>
+<tr><td>Petugas laboratorium (admin)</td><td>Daftar buku sulit ditelusuri ketika jumlah buku bertambah.</td><td>Dapat mencari berdasarkan judul dan menyaring kategori, tetap dapat menambah, mengubah, dan menghapus buku.</td></tr>
+<tr><td>Mahasiswa (pembaca)</td><td>Tidak cepat menemukan buku yang dibutuhkan.</td><td>Dapat mencari dan menyaring daftar tanpa akses fungsi tulis.</td></tr>
+</table>
+<p>K-1 Login/logout untuk kedua peran; kata sandi ber-hash; keluar mengakhiri sesi.<br>
+K-2 Daftar menerima <code>cari</code> dan <code>kategori_id</code> melalui GET.<br>
+K-3 <code>cari=Laravel</code> hanya menampilkan BK002.<br>
+K-4 Kategori Pemrograman menampilkan BK001 dan BK002.<br>
+K-5 Tambah/ubah/hapus hanya admin; pembaca mendapat 403.<br>
+K-6 Masukan divalidasi, kata kunci maksimal 100 karakter dan kategori harus ada.</p>
+<p><b>Batasan:</b> satu aplikasi dan repository individu; HTML tanpa CSS; tidak menambah peminjaman atau tabel baru; Modul 13 belum menambah kode fitur.</p>
+<hr>
+
+<h2 id="matriks">2. Matriks Kebutuhan dan Hak Akses</h2>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Fitur</th><th>Admin</th><th>Pembaca</th><th>Kriteria penerimaan</th></tr>
+<tr><td>Login/logout</td><td>Ya</td><td>Ya</td><td>Akun ber-hash; keluar mengakhiri sesi.</td></tr>
+<tr><td>Daftar dan cari</td><td>Ya</td><td>Ya</td><td><code>cari=Laravel</code> menghasilkan BK002.</td></tr>
+<tr><td>Filter kategori</td><td>Ya</td><td>Ya</td><td>Pemrograman menampilkan BK001 dan BK002.</td></tr>
+<tr><td>Tambah/ubah/hapus</td><td>Ya</td><td>Tidak</td><td>Pembaca mendapat 403 walau mengetik URL langsung.</td></tr>
+</table>
+<p>Filter tidak mengubah hak akses. Tombol dan kolom aksi hanya tampil untuk admin melalui <code>@can('kelola-buku')</code>. Middleware tetap menjadi penjaga utama.</p>
+<hr>
+
+<h2 id="skema">3. Skema Tiga Tabel</h2>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Entitas</th><th>Atribut pokok</th><th>Relasi / aturan</th></tr>
+<tr><td>users</td><td>id, name, email, password, role</td><td>email unik; role admin/pembaca.</td></tr>
+<tr><td>kategoris</td><td>id, nama</td><td>nama unik; satu kategori punya banyak buku.</td></tr>
+<tr><td>bukus</td><td>id, kode, judul, kategori_id</td><td>kode unik; kategori_id FK ke kategoris.id.</td></tr>
+</table>
+<p>Integritas: kategori_id harus ada, kode unik saat tambah dan ubah, role dibatasi dua nilai. Tidak ada tabel baru yang direncanakan.</p>
+<hr>
+
+<h2 id="alur">4. Alur MVC</h2>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Langkah</th><th>Komponen</th><th>Hasil</th></tr>
+<tr><td>1</td><td>Pembaca memasukkan <code>cari=Laravel</code> pada GET /buku → BukuController@index</td><td>Query tervalidasi, maksimal 100 karakter.</td></tr>
+<tr><td>2</td><td>Model Buku dengan relasi Kategori</td><td>Hanya BK002 ditemukan.</td></tr>
+<tr><td>3</td><td>resources/views/buku/index.blade.php</td><td>Tabel satu baris tanpa aksi.</td></tr>
+<tr><td>4</td><td>Pembaca coba /buku/create → auth → can:kelola-buku</td><td>403 sebelum controller CRUD.</td></tr>
+</table>
+<p>Urutan perlindungan: auth → validasi input → can untuk route tulis → controller → view.</p>
+<hr>
+
+<h2 id="wireframe">5. Wireframe Rencana Modul 14 (bukan hasil program)</h2>
+<p>Rancangan tampilan pembaca setelah <code>cari=Laravel</code>:</p>
+<pre>
+Daftar Buku
+Masuk sebagai Pembaca Uji (pembaca)
+[Keluar]
+
+Cari judul : [ Laravel        ]  Kategori : [ Semua v ]  [Cari]
+
+Kode    Judul           Kategori
+BK002   Belajar Laravel Pemrograman
+</pre>
+<p>Satu baris, tanpa Tambah Buku dan tanpa kolom Aksi.</p>
+<p>Rancangan tampilan admin tanpa filter:</p>
+<pre>
+Daftar Buku
+Masuk sebagai Mahasiswa Praktikum (admin)
+[Keluar]
+
+Tambah Buku
+
+Cari judul : [              ]  Kategori : [ Semua v ]  [Cari]
+
+Kode    Judul           Kategori       Aksi
+BK001   Dasar PHP        Pemrograman   Ubah Hapus
+BK002   Belajar Laravel  Pemrograman   Ubah Hapus
+BK010   &lt;b&gt;Uji&lt;/b&gt;       Pemrograman   Ubah Hapus
+</pre>
+<p>Judul <code>&lt;b&gt;Uji&lt;/b&gt;</code> tetap tampil sebagai teks karena Blade memakai <code>{{ }}</code>.</p>
+<hr>
+
+<h2 id="backlog">6. Backlog dan Kriteria Penerimaan</h2>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Urutan</th><th>Langkah Modul 14</th><th>Bukti selesai</th></tr>
+<tr><td>1</td><td>Validasi cari ≤100 karakter dan kategori_id yang ada.</td><td>Input salah ditolak, benar diterima.</td></tr>
+<tr><td>2</td><td>BukuController@index memfilter dengan Eloquent.</td><td>BK002 saja pada cari=Laravel.</td></tr>
+<tr><td>3</td><td>Blade menampilkan filter dan membedakan peran.</td><td>Admin melihat aksi, pembaca tidak.</td></tr>
+<tr><td>4</td><td>Uji CRUD, larangan pembaca, relasi kategori.</td><td>Matriks terisi dan issue ditutup.</td></tr>
+<tr><td>5</td><td>Commit dan susun laporan.</td><td>Riwayat Git dan bukti browser asli.</td></tr>
+</table>
+<p><b>AC-1.</b> Pembaca + BK001/BK002, GET /buku?cari=Laravel → hanya BK002, tanpa kolom Aksi.<br>
+<b>AC-2.</b> Pembaca, filter Pemrograman → BK001 dan BK002, tanpa Tambah Buku.<br>
+<b>AC-3.</b> cari lebih dari 100 karakter → ditolak dengan pesan validasi.<br>
+<b>AC-4.</b> kategori_id tidak ada → ditolak dengan pesan validasi.<br>
+<b>AC-5.</b> Pembaca GET /buku/create → 403.<br>
+<b>AC-6.</b> Admin CRUD valid → perubahan tersimpan dan status tampil.<br>
+<b>AC-7.</b> Pembaca menekan Keluar → sesi berakhir, /buku ke /login.</p>
+<p>Rencana repository: branch utama <code>main</code> dipertahankan; Modul 14 memakai branch <code>praktik/filter-buku</code>.</p>
+<hr>
+
+<h2 id="konsultasi">7. Catatan Konsultasi dan Revisi</h2>
+<p>Catatan ini adalah simulasi telaah mandiri. Rancangan belum dikonsultasikan langsung kepada dosen; masukan dosen akan dicatat sebagai revisi berikutnya.</p>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Versi</th><th>Sebelum</th><th>Sesudah</th><th>Alasan</th></tr>
+<tr><td>v1 → v2</td><td>Hanya parameter cari</td><td>Menambah kategori_id dan pilihan kategori</td><td>Modul 13 mensyaratkan filter kategori.</td></tr>
+<tr><td>v1 → v2</td><td>Kriteria tanpa batas panjang</td><td>AC-3 membatasi cari ≤100 karakter</td><td>Backlog butir 1.</td></tr>
+<tr><td>v1 → v2</td><td>Wireframe tanpa contoh escaping</td><td>Menambah judul &lt;b&gt;Uji&lt;/b&gt;</td><td>Konsistensi dengan Modul 12.</td></tr>
+</table>
+</body>
+</html>
